@@ -1,5 +1,6 @@
 import express, { type Application, type Request, type Response } from "express"
 import { authroute } from "./modules/auth/auth.route";
+import { eventsRoute } from "./modules/events/events.route";
 const app: Application = express()
 
 app.use(express.json())
@@ -10,7 +11,7 @@ app.get('/', (req: Request, res: Response) => {
 })
 
 app.use("/api/v1/auth", authroute)
-
+app.use("/api/v1/events", eventsRoute)
 
 
 
