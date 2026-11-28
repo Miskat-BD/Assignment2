@@ -18,16 +18,12 @@ const registerUser = async (req: Request, res: Response) => {
 const loginUser = async (req: Request, res: Response) => {
     try {
         const result = await authService.loginUserFromBD(req.body)
-        res.status(201).json({
-            success: true,
-            message: "Login successful",
-            data: result
+       sendResponse(res, {
+            statusCode: 200, success: true, message: "Login successfully", data: result
         })
     } catch (error: any) {
-        res.status(500).json({
-            success: false,
-            message: error.message,
-            error: error
+        sendResponse(res, {
+            statusCode: error.statusCode || 500, success: false, message: error.message, error: error
         })
     }
 }
