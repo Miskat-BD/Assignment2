@@ -5,7 +5,7 @@ import { pool } from "../db/db";
 import type { Role } from "../types/userRole";
 import { sendResponse } from "../utils/ResponseApi";
 
-export const auth = (role: Role) => {
+export const auth = (role: Role | Role[]) => {
     return async (req: Request, res: Response, next: NextFunction) => {
         try {
             const token = req.headers.authorization
@@ -31,7 +31,9 @@ export const auth = (role: Role) => {
                     message: "User not Found!"
                 })
             }
-            if (decode.role !== role) {
+            const allowedRole = Array.isArray(role) ? role : [role];
+
+            if (!allowedRole.includes(decode.role)) {
                 return sendResponse(res, {
                     statusCode: 403,
                     success: false,
