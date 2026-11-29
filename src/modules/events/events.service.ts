@@ -12,6 +12,14 @@ const createEventIntoDB = async (payload: IEvent, user: JwtPayload) => {
     return result;
 }
 
+const getAllEventsFromDB = async () => {
+    const result = await pool.query(`
+        SELECT * FROM events
+        `)
+    return result;
+}
+
 export const eventService = {
-    createEventIntoDB
+    createEventIntoDB,
+    getAllEventsFromDB
 }

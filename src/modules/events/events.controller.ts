@@ -2,6 +2,7 @@ import type { JwtPayload } from "jsonwebtoken";
 import { sendResponse } from "../../utils/ResponseApi";
 import { eventService } from "./events.service";
 import type { Request, Response } from "express";
+import { Result } from "pg";
 
 const createEvent = async (req: Request, res: Response) => {
     try {
@@ -19,6 +20,23 @@ const createEvent = async (req: Request, res: Response) => {
     }
 }
 
+const getAllEvents = async (eq: Request, res: Response) => {
+    try {
+        const result = await eventService.getAllEventsFromDB();
+        sendResponse(res, {
+            statusCode: 200,
+            success: true,
+            message: "Events retrieved successfully",
+            data: result.rows
+        })
+    } catch (error: any) {
+        sendResponse(res, {
+            statusCode: error.statusCode || 500, success: false, message: error.message, error: error
+        })
+    }
+}
+
 export const eventsController = {
-    createEvent
+    createEvent,
+    getAllEvents
 }
