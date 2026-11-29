@@ -1,6 +1,7 @@
 import type { JwtPayload } from "jsonwebtoken";
 import { pool } from "../../db/db";
 import type { IEvent } from "./events.interface";
+import { ApiError } from "../../utils/ApiError";
 
 const createEventIntoDB = async (payload: IEvent, user: JwtPayload) => {
     const { title, description, category, date, location, total_seats, price } = payload
@@ -25,7 +26,32 @@ const getAllEventsFromDB = async (search: string) => {
     return result;
 }
 
+const getEventByIdFromDB = async (id: number) => {
+    if (id <= 0 || !Number.isInteger(id)) {
+        throw new ApiError(400, "Invalid Id")
+    }
+    const event = await pool.query(`
+        SELECT * FROM events WHERE id=$1
+        `, [id])
+    if (event.rowCount === 0) {
+        throw new ApiError(404, "Event Not Found")
+    }
+    const user = await pool.query(`
+            SELECT id,name,email FROM users WHERE id=$1
+            `, [event.rows[0].organizer_id])
+    if (user.rowCount === 0) {
+        throw new ApiError(404, "Organizer Not Found")
+    }
+
+    const eventData = {
+        ...event.rows[0],
+        organizer: user.rows[0]
+    }
+    return eventData
+}
+
 export const eventService = {
     createEventIntoDB,
-    getAllEventsFromDB
+    getAllEventsFromDB,
+    getEventByIdFromDB
 }

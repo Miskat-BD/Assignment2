@@ -7,4 +7,5 @@ const router = Router()
 
 router.post("/", auth(USER_ROLE.organizer as Role), eventsController.createEvent)
 router.get("/", eventsController.getAllEvents)
+router.get("/:id", eventsController.getEventById)
 export const eventsRoute = router
