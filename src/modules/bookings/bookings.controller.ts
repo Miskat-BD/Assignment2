@@ -7,10 +7,10 @@ const bookingEvent = async (req: Request, res: Response) => {
     try {
         const result = await bookingService.bookingEventIntoDB(req.body, req.user as IUser)
         sendResponse(res, {
-            statusCode:201,
+            statusCode: 201,
             success: true,
             message: "Tickets booked successfully",
-            data: result
+            data: result.rows[0]
         })
     } catch (error: any) {
         sendResponse(res, {
