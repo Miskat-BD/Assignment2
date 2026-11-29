@@ -12,10 +12,16 @@ const createEventIntoDB = async (payload: IEvent, user: JwtPayload) => {
     return result;
 }
 
-const getAllEventsFromDB = async () => {
+const getAllEventsFromDB = async (search: string) => {
     const result = await pool.query(`
         SELECT * FROM events
-        `)
+        WHERE (
+            $1::text IS NULL
+            OR title ILIKE '%' || $1 || '%'
+            OR description ILIKE '%' || $1 || '%'
+        )
+        ORDER BY created_at DESC;
+        `, [search?.trim() || null])
     return result;
 }
 

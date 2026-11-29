@@ -20,9 +20,10 @@ const createEvent = async (req: Request, res: Response) => {
     }
 }
 
-const getAllEvents = async (eq: Request, res: Response) => {
+const getAllEvents = async (req: Request, res: Response) => {
+    const { search } = req.query
     try {
-        const result = await eventService.getAllEventsFromDB();
+        const result = await eventService.getAllEventsFromDB(search as string);
         sendResponse(res, {
             statusCode: 200,
             success: true,
