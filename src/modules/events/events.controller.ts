@@ -2,7 +2,7 @@ import type { JwtPayload } from "jsonwebtoken";
 import { sendResponse } from "../../utils/ResponseApi";
 import { eventService } from "./events.service";
 import type { Request, Response } from "express";
-import { Result } from "pg";
+import type { IUser } from "../auth/auth.interface";
 
 const createEvent = async (req: Request, res: Response) => {
     try {
@@ -39,8 +39,9 @@ const getAllEvents = async (req: Request, res: Response) => {
 
 const getEventById = async (req: Request, res: Response) => {
     try {
-        const id = Number(req.params.id )
+        const id = Number(req.params.id)
         const result = await eventService.getEventByIdFromDB(id as number)
+        console.log(result)
         sendResponse(res, {
             statusCode: 200,
             success: true,
@@ -54,8 +55,26 @@ const getEventById = async (req: Request, res: Response) => {
     }
 }
 
+const updateEventById = async (req: Request, res: Response) => {
+    try {
+         const id = Number(req.params.id)
+        const result = await eventService.updateEventByIdIntoDB(req.body, req.user as IUser,id as number)
+        sendResponse(res, {
+            statusCode: 200,
+            success: true,
+            message: "Event updated successfully",
+            data: result
+        })
+    } catch (error: any) {
+        sendResponse(res, {
+            statusCode: error.statusCode || 500, success: false, message: error.message, error: error
+        })
+    }
+}
+
 export const eventsController = {
     createEvent,
     getAllEvents,
-    getEventById
+    getEventById,
+    updateEventById
 }
