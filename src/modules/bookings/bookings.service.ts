@@ -77,7 +77,25 @@ const getBookingByIdFromDB = async (user: JwtPayload) => {
     return result.rows
 }
 
+const cancelBookingByIdFromDB = async (user: JwtPayload, id: number) => {
+    const booking = await pool.query(`
+        SELECT * FROM bookings WHERE id=$1
+        `, [id])
+
+    if (booking.rowCount === 0) {
+        throw new ApiError(404, "Booking not found!")
+    }
+    if (user.id !== booking.rows[0].attendee_id) {
+        throw new ApiError(403, "Booking belongs to another user")
+    }
+    if (booking.rows[0].status === "cancelled") {
+        throw new ApiError(409, "Booking already cancelled")
+    }
+    console.log(booking.rows)
+}
+
 export const bookingService = {
     bookingEventIntoDB,
-    getBookingByIdFromDB
+    getBookingByIdFromDB,
+    cancelBookingByIdFromDB
 }

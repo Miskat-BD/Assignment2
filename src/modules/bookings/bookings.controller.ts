@@ -42,7 +42,28 @@ const getBookingById = async (req: Request, res: Response) => {
     }
 }
 
+const cancelBookingById = async (req: Request, res: Response) => {
+    const id = Number(req.params.id)
+    try {
+        const result = await bookingService.cancelBookingByIdFromDB(req.user as JwtPayload, id)
+        sendResponse(res, {
+            statusCode: 200,
+            success: true,
+            message: "Booking cancelled successfully",
+            data: result
+        })
+    } catch (error: any) {
+        sendResponse(res, {
+            statusCode: error.statusCode,
+            success: false,
+            message: error.message,
+            error: error
+        })
+    }
+}
+
 export const bookingController = {
     bookingEvent,
-    getBookingById
+    getBookingById,
+    cancelBookingById
 }
