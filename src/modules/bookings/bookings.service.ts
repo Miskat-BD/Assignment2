@@ -78,37 +78,51 @@ const getBookingByIdFromDB = async (user: JwtPayload) => {
 }
 
 const cancelBookingByIdFromDB = async (user: JwtPayload, id: number) => {
-    const booking = await pool.query(`
-        SELECT * FROM bookings WHERE id=$1
+    const client = await pool.connect()
+    try {
+        await client.query("BEGIN")
+        const booking = await client.query(`
+        SELECT * FROM bookings WHERE id=$1 FOR UPDATE
         `, [id])
 
-    if (booking.rowCount === 0) {
-        throw new ApiError(404, "Booking not found!")
-    }
-    if (user.id !== booking.rows[0].attendee_id) {
-        throw new ApiError(403, "Booking belongs to another user")
-    }
-    if (booking.rows[0].status === "cancelled") {
-        throw new ApiError(409, "Booking already cancelled")
-    }
+        if (booking.rowCount === 0) {
+            throw new ApiError(404, "Booking not found!")
+        }
+        if (user.id !== booking.rows[0].attendee_id) {
+            throw new ApiError(403, "Booking belongs to another user")
+        }
+        if (booking.rows[0].status === "cancelled") {
+            throw new ApiError(409, "Booking already cancelled")
+        }
 
-    const event = await pool.query(`
+        const event = await client.query(`
         SELECT available_seats, date , (date < CURRENT_DATE) AS is_expired 
-        FROM events WHERE id= $1
+        FROM events WHERE id= $1 FOR UPDATE
         `, [booking.rows[0].event_id])
 
-    if (event.rows[0].is_expired) {
-        throw new ApiError(400, 'Event already passed')
-    }
+        if (event.rowCount === 0) {
+            throw new ApiError(404, "Event not found!")
+        }
 
-    const updateBookingStatus = await pool.query(`
-        UPDATE bookings SET status='cancelled' WHERE id=$1
+        if (event.rows[0].is_expired) {
+            throw new ApiError(400, 'Event already passed')
+        }
+
+        const updateBookingStatus = await client.query(`
+        UPDATE bookings SET status='cancelled' WHERE id=$1 RETURNING *
         `, [booking.rows[0].id])
-    const updateEventSeat = await pool.query(`
-        UPDATE events SET available_seats=$1 
-        `, [event.rows[0].available_seats - booking.rows[0].tickets_booked])
+        const updateEventSeat = await client.query(`
+        UPDATE events SET available_seats=$1 WHERE id=$2 
+        `, [event.rows[0].available_seats + booking.rows[0].tickets_booked, booking.rows[0].event_id])
 
-    return booking.rows
+        await client.query("COMMIT")
+        return updateBookingStatus.rows[0]
+    } catch (error: any) {
+        await client.query("ROLLBACK")
+        throw error
+    } finally {
+        client.release()
+    }
 }
 
 export const bookingService = {
