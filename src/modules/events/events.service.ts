@@ -52,18 +52,26 @@ const getEventByIdFromDB = async (id: number) => {
 }
 
 const updateEventByIdIntoDB = async (payload: Partial<IEvent>, user: Partial<IUser>, id: number) => {
-    if(Object.keys(payload).length === 0){
-        throw new ApiError(400, "Empty body!")
-    }
-    const event = await pool.query(`
-        SELECT * FROM events WHERE id=$1
+    const client = await pool.connect()
+    try {
+        client.query("BEGIN")
+        if (Object.keys(payload).length === 0) {
+            throw new ApiError(400, "Empty body!")
+        }
+        const event = await pool.query(`
+        SELECT * FROM events WHERE id=$1 FOR UPDATE
         `, [id])
-    if (event.rowCount === 0) {
-        throw new ApiError(404, "Event not found!")
-    }
+        if (event.rowCount === 0) {
+            throw new ApiError(404, "Event not found!")
+        }
 
-    if (event.rows[0].organizer_id !== user.id) {
-        throw new ApiError(403, "Not the owner!")
+        if (event.rows[0].organizer_id !== user.id) {
+            throw new ApiError(403, "Not the owner!")
+        }
+    } catch (error: any) {
+        client.query("ROLLBACK")
+    } finally {
+        client.release()
     }
 }
 
