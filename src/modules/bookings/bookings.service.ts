@@ -91,7 +91,24 @@ const cancelBookingByIdFromDB = async (user: JwtPayload, id: number) => {
     if (booking.rows[0].status === "cancelled") {
         throw new ApiError(409, "Booking already cancelled")
     }
-    console.log(booking.rows)
+
+    const event = await pool.query(`
+        SELECT available_seats, date , (date < CURRENT_DATE) AS is_expired 
+        FROM events WHERE id= $1
+        `, [booking.rows[0].event_id])
+
+    if (event.rows[0].is_expired) {
+        throw new ApiError(400, 'Event already passed')
+    }
+
+    const updateBookingStatus = await pool.query(`
+        UPDATE bookings SET status='cancelled' WHERE id=$1
+        `, [booking.rows[0].id])
+    const updateEventSeat = await pool.query(`
+        UPDATE events SET available_seats=$1 
+        `, [event.rows[0].available_seats - booking.rows[0].tickets_booked])
+
+    return booking.rows
 }
 
 export const bookingService = {
