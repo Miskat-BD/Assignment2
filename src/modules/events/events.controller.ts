@@ -41,7 +41,7 @@ const getEventById = async (req: Request, res: Response) => {
     try {
         const id = Number(req.params.id)
         const result = await eventService.getEventByIdFromDB(id as number)
-        console.log(result)
+        // console.log(result)
         sendResponse(res, {
             statusCode: 200,
             success: true,

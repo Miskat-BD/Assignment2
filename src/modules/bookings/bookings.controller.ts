@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import { sendResponse } from "../../utils/ResponseApi";
 import { bookingService } from "./bookings.service";
 import type { IUser } from "../auth/auth.interface";
+import type { JwtPayload } from "jsonwebtoken";
 
 const bookingEvent = async (req: Request, res: Response) => {
     try {
@@ -22,6 +23,26 @@ const bookingEvent = async (req: Request, res: Response) => {
     }
 }
 
+const getBookingById = async (req: Request, res: Response) => {
+    try {
+        const result = await bookingService.getBookingByIdFromDB(req.user as JwtPayload)
+        sendResponse(res, {
+            statusCode: 200,
+            success: true,
+            message: "Bookings retrieved successfully",
+            data: result
+        })
+    } catch (error: any) {
+        sendResponse(res, {
+            statusCode: error.statusCode,
+            success: false,
+            message: error.message,
+            error: error
+        })
+    }
+}
+
 export const bookingController = {
-    bookingEvent
+    bookingEvent,
+    getBookingById
 }
