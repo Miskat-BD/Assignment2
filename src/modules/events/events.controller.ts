@@ -3,6 +3,7 @@ import { sendResponse } from "../../utils/ResponseApi";
 import { eventService } from "./events.service";
 import type { Request, Response } from "express";
 import type { IUser } from "../auth/auth.interface";
+import { ApiError } from "../../utils/ApiError";
 
 const createEvent = async (req: Request, res: Response) => {
     try {
@@ -58,6 +59,9 @@ const getEventById = async (req: Request, res: Response) => {
 const updateEventById = async (req: Request, res: Response) => {
     try {
         const id = Number(req.params.id)
+        if (req.body == undefined) {
+            throw new ApiError(400, "Empty body!")
+        }
         const result = await eventService.updateEventByIdIntoDB(req.body, req.user as IUser, id as number)
         sendResponse(res, {
             statusCode: 200,

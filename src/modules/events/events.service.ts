@@ -3,6 +3,7 @@ import { pool } from "../../db/db";
 import type { IEvent } from "./events.interface";
 import { ApiError } from "../../utils/ApiError";
 import type { IUser } from "../auth/auth.interface";
+import { it } from "node:test";
 
 const createEventIntoDB = async (payload: IEvent, user: JwtPayload) => {
     const { title, description, category, date, location, total_seats, price } = payload
@@ -54,11 +55,13 @@ const getEventByIdFromDB = async (id: number) => {
 const updateEventByIdIntoDB = async (payload: Partial<IEvent>, user: Partial<IUser>, id: number) => {
     const client = await pool.connect()
     try {
-        client.query("BEGIN")
+        await client.query("BEGIN")
+        const { title, description, category, date, location, total_seats, price } = payload;
+
         if (Object.keys(payload).length === 0) {
             throw new ApiError(400, "Empty body!")
         }
-        const event = await pool.query(`
+        const event = await client.query(`
         SELECT * FROM events WHERE id=$1 FOR UPDATE
         `, [id])
         if (event.rowCount === 0) {
@@ -68,8 +71,47 @@ const updateEventByIdIntoDB = async (payload: Partial<IEvent>, user: Partial<IUs
         if (event.rows[0].organizer_id !== user.id) {
             throw new ApiError(403, "Not the owner!")
         }
+
+        const bookingSeat = await client.query(`
+            SELECT * FROM bookings WHERE event_id=$1
+            `, [event.rows[0].id])
+
+        const total_booked_seats = bookingSeat.rows
+            .filter((item) => item.status === "confirmed")
+            .reduce((sum, item) => sum + item.tickets_booked, 0)
+        // console.log(total_booked_seats)
+        if (total_seats !== undefined) {
+            if (total_seats < total_booked_seats) {
+                throw new ApiError(400, "Total seats cannot be less than sold tickets!")
+            }
+            await client.query(`
+                UPDATE events 
+                SET 
+                total_seats = COALESCE($1, total_seats),
+                available_seats=$2
+                WHERE id=$3 
+                `, [total_seats, total_seats - total_booked_seats, id])
+        }
+
+        const updatedEvent = await client.query(`
+            UPDATE events 
+            SET 
+            title = COALESCE($1, title),
+            description = COALESCE($2, description),
+            category = COALESCE($3, category),
+            date = COALESCE($4, date),
+            location = COALESCE($5, location),
+            price = COALESCE($6, price),
+            updated_at = NOW()
+            WHERE id=$7 RETURNING *
+            `, [title, description, category, date, location, price, id])
+
+        await client.query("COMMIT")
+        return updatedEvent.rows
+
     } catch (error: any) {
-        client.query("ROLLBACK")
+        await client.query("ROLLBACK")
+        throw error;
     } finally {
         client.release()
     }
