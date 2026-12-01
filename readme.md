@@ -4,6 +4,10 @@ EventHive is a backend project I built to manage events and ticket bookings. Use
 
 I built this project using TypeScript, Express.js, and PostgreSQL.
 
+## Live API
+
+https://event-hive-backend-psi.vercel.app/
+
 ## Technologies I Used
 
 - Node.js
@@ -14,15 +18,15 @@ I built this project using TypeScript, Express.js, and PostgreSQL.
 - JWT
 - bcrypt
 
-## What This Project Can Do
+## Features
 
-- Users can register and log in.
-- Organizers can create, update, and delete their own events.
-- Anyone can view and search available events.
-- Users can book tickets for events.
-- Users can see their own bookings and cancel them.
-- Available seats are updated automatically after booking or cancellation.
-- Protected routes check user authentication and roles.
+- User registration and login
+- Create, update, and delete events
+- View and search events
+- Book and cancel tickets
+- View personal bookings
+- Automatic seat availability updates
+- Authentication and role-based access control
 
 ## API Routes
 
@@ -30,20 +34,20 @@ Base URL: `/api/v1`
 
 | Method | Route | Purpose |
 |---|---|---|
-| POST | `/auth/register` | Create an account |
-| POST | `/auth/login` | Log in |
-| POST | `/events` | Create an event |
+| POST | `/auth/register` | Register |
+| POST | `/auth/login` | Login |
+| POST | `/events` | Create event |
 | GET | `/events` | Get all events |
-| GET | `/events/:id` | Get a single event |
-| PATCH | `/events/:id` | Update an event |
-| DELETE | `/events/:id` | Delete an event |
+| GET | `/events/:id` | Get event details |
+| PATCH | `/events/:id` | Update event |
+| DELETE | `/events/:id` | Delete event |
 | POST | `/bookings` | Book tickets |
 | GET | `/bookings` | View my bookings |
-| PATCH | `/bookings/:id/cancel` | Cancel a booking |
+| PATCH | `/bookings/:id/cancel` | Cancel booking |
 
 ## How to Run Locally
 
-First, clone the repository:
+Clone the repository:
 
 ```bash
 git clone https://github.com/Miskat-BD/Assignment2.git
@@ -55,30 +59,19 @@ Go to the project folder:
 cd Assignment2
 ```
 
-Install the dependencies:
+Install dependencies:
 
 ```bash
 npm install
 ```
 
-Create a `.env` file in the root folder and add your database and JWT configuration.
+Create a `.env` file with the required database and JWT configuration.
 
-Then start the server:
+Start the server:
 
 ```bash
 npm run dev
 ```
 
-The server will run on the configured port.
 
-## Live API
 
-https://event-hive-backend-psi.vercel.app/
-
-## My Repository
-
-https://github.com/Miskat-BD/Assignment2
-
----
-
-**Developed by Miskat Ahmed**
