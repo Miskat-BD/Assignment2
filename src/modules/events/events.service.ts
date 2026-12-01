@@ -3,7 +3,6 @@ import { pool } from "../../db/db";
 import type { IEvent } from "./events.interface";
 import { ApiError } from "../../utils/ApiError";
 import type { IUser } from "../auth/auth.interface";
-import { it } from "node:test";
 
 const createEventIntoDB = async (payload: IEvent, user: JwtPayload) => {
     const { title, description, category, date, location, total_seats, price } = payload
@@ -57,8 +56,13 @@ const updateEventByIdIntoDB = async (payload: Partial<IEvent>, user: Partial<IUs
     try {
         await client.query("BEGIN")
         const { title, description, category, date, location, total_seats, price } = payload;
+        const allowedFields = ["title", "description", "category", "date", "location", "total_seats", "price"]
+        const invalidField = Object.keys(payload).filter((field) => !allowedFields.includes(field))
+        if (invalidField.length > 0) {
+            throw new ApiError(400, "Invalid update fields!")
+        }
 
-        if (!Number.isInteger(id)) {
+        if (!Number.isInteger(id) || id <= 0) {
             throw new ApiError(400, "Invalid id!")
         }
         if (Object.keys(payload).length === 0) {
@@ -126,9 +130,40 @@ const updateEventByIdIntoDB = async (payload: Partial<IEvent>, user: Partial<IUs
     }
 }
 
+const deleteEventByIdFromDB = async (id: number) => {
+    const client = await pool.connect()
+    try {
+        await client.query("BEGIN")
+        if (!Number.isInteger(id) || id <= 0) {
+            throw new ApiError(400, "Invalid id!")
+        }
+        const event = await client.query(`
+            SELECT * FROM events WHERE id=$1 FOR UPDATE
+            `, [id])
+
+        if (event.rowCount === 0) {
+            throw new ApiError(404, "Events not found!")
+        }
+        const booking = await client.query(`
+            SELECT id, status FROM bookings 
+            WHERE event_id=$1 AND status='confirmed'
+            `, [id])
+        
+        if(booking.rowCount > 0){
+            console.log("Delete events")
+        }
+        console.log(event.rows, "---------------", booking.rows)
+    } catch (error: any) {
+        await client.query("ROLLBACK")
+        throw error
+    } finally {
+        client.release()
+    }
+}
 export const eventService = {
     createEventIntoDB,
     getAllEventsFromDB,
     getEventByIdFromDB,
-    updateEventByIdIntoDB
+    updateEventByIdIntoDB,
+    deleteEventByIdFromDB
 }
