@@ -79,12 +79,12 @@ const updateEventById = async (req: Request, res: Response) => {
 const deleteEventById = async (req: Request, res: Response) => {
     try {
         const id = Number(req.params.id)
-        const result = await eventService.deleteEventByIdFromDB(id)
+        const result = await eventService.deleteEventByIdFromDB(id, req.user as JwtPayload)
         sendResponse(res, {
             statusCode: 200,
             success: true,
             message: "Event deleted successfully",
-            data: result
+            data: null
         })
     } catch (error: any) {
         sendResponse(res, {

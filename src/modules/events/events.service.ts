@@ -130,7 +130,7 @@ const updateEventByIdIntoDB = async (payload: Partial<IEvent>, user: Partial<IUs
     }
 }
 
-const deleteEventByIdFromDB = async (id: number) => {
+const deleteEventByIdFromDB = async (id: number, user: JwtPayload) => {
     const client = await pool.connect()
     try {
         await client.query("BEGIN")
@@ -144,15 +144,25 @@ const deleteEventByIdFromDB = async (id: number) => {
         if (event.rowCount === 0) {
             throw new ApiError(404, "Events not found!")
         }
+        if (event.rows[0].organizer_id !== user.id) {
+            throw new ApiError(403, "Not the owner!")
+        }
         const booking = await client.query(`
             SELECT id, status FROM bookings 
             WHERE event_id=$1 AND status='confirmed'
             `, [id])
-        
-        if(booking.rowCount > 0){
-            console.log("Delete events")
+
+        if (booking.rowCount && booking.rowCount > 0) {
+            throw new ApiError(400, "Event has confirmed bookings!")
         }
-        console.log(event.rows, "---------------", booking.rows)
+
+        const deleteEvent = await client.query(`
+            DELETE FROM events WHERE id=$1
+            `, [id])
+
+        await client.query("COMMIT")
+        return
+
     } catch (error: any) {
         await client.query("ROLLBACK")
         throw error
@@ -160,6 +170,7 @@ const deleteEventByIdFromDB = async (id: number) => {
         client.release()
     }
 }
+
 export const eventService = {
     createEventIntoDB,
     getAllEventsFromDB,
