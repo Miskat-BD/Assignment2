@@ -58,6 +58,9 @@ const updateEventByIdIntoDB = async (payload: Partial<IEvent>, user: Partial<IUs
         await client.query("BEGIN")
         const { title, description, category, date, location, total_seats, price } = payload;
 
+        if (!Number.isInteger(id)) {
+            throw new ApiError(400, "Invalid id!")
+        }
         if (Object.keys(payload).length === 0) {
             throw new ApiError(400, "Empty body!")
         }
@@ -70,6 +73,12 @@ const updateEventByIdIntoDB = async (payload: Partial<IEvent>, user: Partial<IUs
 
         if (event.rows[0].organizer_id !== user.id) {
             throw new ApiError(403, "Not the owner!")
+        }
+        if (total_seats !== undefined && (!Number.isInteger(total_seats) || total_seats <= 0)) {
+            throw new ApiError(400, "Total seats must be a positive integer!")
+        }
+        if (price !== undefined && (!Number.isFinite(price) || price < 0)) {
+            throw new ApiError(400, "price must be a number greater than or equal to 0")
         }
 
         const bookingSeat = await client.query(`
@@ -104,10 +113,10 @@ const updateEventByIdIntoDB = async (payload: Partial<IEvent>, user: Partial<IUs
             price = COALESCE($6, price),
             updated_at = NOW()
             WHERE id=$7 RETURNING *
-            `, [title, description, category, date, location, price, id])
+            `, [title ?? null, description ?? null, category ?? null, date ?? null, location ?? null, price ?? null, id])
 
         await client.query("COMMIT")
-        return updatedEvent.rows
+        return updatedEvent.rows[0]
 
     } catch (error: any) {
         await client.query("ROLLBACK")
